@@ -71,9 +71,14 @@ uploads, library, templates) is used as it is.
 Apple and Google require their own in-app purchase for digital subscriptions
 bought inside an app, and Paddle checkout can't be used there. For the first
 release the app does not sell plans: it shows the workspace's current plan
-and its limits (3 boards on Free, locked boards, and so on), with no buy
-button or price. A decision for later: add App Store / Play subscriptions
-that map to the same per-seat Pro plan.
+and its limits (Free workspaces are read-only, locked boards, and so on),
+with no buy button or price. A decision for later: add App Store / Play
+subscriptions that map to the same per-seat Pro plan.
+
+New workspaces start on Pro (`POST /api/workspaces` answers
+`WORKSPACE_PAYMENT_REQUIRED`), so the app can't create one either. An account
+with no workspace (`WORKSPACE_REQUIRED`) sees its pending invitations and
+joins through one.
 
 ## Phases
 
@@ -102,7 +107,7 @@ commit per step).
 - Workspace switcher (uses `x-workspace-id` like the web app).
 - Board list with thumbnails, search, pull to refresh, recent and starred.
 - Create, rename, duplicate, delete and restore from trash. Locked-board and plan-limit messages from the API.
-- Notifications and workspace invitations (accept or decline).
+- Notifications and workspace invitations (join; the API has no decline, like the web app).
 
 ### Phase 5: Board viewer
 - Load `GET /api/boards/{id}/document`.
