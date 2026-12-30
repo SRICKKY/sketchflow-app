@@ -1,6 +1,16 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 
-import { Button, initials, Input, PasswordInput, SegmentedControl } from "@/ui";
+import { Bell } from "lucide-react-native";
+
+import {
+  Button,
+  IconButton,
+  initials,
+  Input,
+  PasswordInput,
+  PromptDialog,
+  SegmentedControl,
+} from "@/ui";
 
 describe("Button", () => {
   it("calls onPress", async () => {
@@ -67,5 +77,46 @@ describe("initials", () => {
     ["", "?"],
   ])("%s → %s", (name, expected) => {
     expect(initials(name)).toBe(expected);
+  });
+});
+
+describe("PromptDialog", () => {
+  it("submits the trimmed text and shows a failure", async () => {
+    const onSubmit = jest
+      .fn<Promise<void>, [string]>()
+      .mockRejectedValueOnce(new Error("Board names must be 1-80 characters."))
+      .mockResolvedValueOnce();
+    await render(
+      <PromptDialog
+        visible
+        title="Rename board"
+        label="Name"
+        initialValue="Roadmap"
+        confirmLabel="Rename"
+        onCancel={jest.fn()}
+        onSubmit={onSubmit}
+      />,
+    );
+    await fireEvent.press(screen.getByRole("button", { name: "Rename" }));
+    expect(onSubmit).toHaveBeenLastCalledWith("Roadmap");
+    expect(
+      await screen.findByText("Board names must be 1-80 characters."),
+    ).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText("Name"), "Plan");
+    expect(
+      screen.queryByText("Board names must be 1-80 characters."),
+    ).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "Rename" }));
+    expect(onSubmit).toHaveBeenLastCalledWith("Plan");
+  });
+});
+
+describe("IconButton", () => {
+  it("is labelled and shows a capped badge", async () => {
+    await render(
+      <IconButton icon={Bell} accessibilityLabel="Notifications" badge={120} />,
+    );
+    expect(screen.getByRole("button", { name: "Notifications" })).toBeTruthy();
+    expect(screen.getByText("99+")).toBeTruthy();
   });
 });
