@@ -6,6 +6,7 @@ import {
   AuthLayout,
   emailError,
   FormMessage,
+  OAuthButtons,
   newPasswordError,
   TextLink,
   useSession,
@@ -62,6 +63,7 @@ export default function Register() {
         <TextLink href="/sign-in" label="Already have an account? Sign in" />
       }
     >
+      <OAuthButtons mode="register" onError={setFormError} />
       {formError ? <FormMessage tone="error">{formError}</FormMessage> : null}
       <Input
         label="Name (optional)"

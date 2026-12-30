@@ -6,6 +6,7 @@ import {
   AuthLayout,
   emailError,
   FormMessage,
+  OAuthButtons,
   TextLink,
   useSession,
 } from "@/auth";
@@ -56,6 +57,7 @@ export default function SignIn() {
         </>
       }
     >
+      <OAuthButtons mode="login" onError={setFormError} />
       {formError ? <FormMessage tone="error">{formError}</FormMessage> : null}
       <Input
         label="Email"
