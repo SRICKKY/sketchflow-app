@@ -77,3 +77,24 @@ it("shows a message when loading fails", async () => {
     await screen.findByText(api.API_CONNECTION_ERROR_MESSAGE),
   ).toBeTruthy();
 });
+
+it("knows when the account has no workspace", async () => {
+  mocked.getDashboard.mockRejectedValue(
+    new api.ApiError(
+      "Create a workspace to save boards to your account.",
+      409,
+      "WORKSPACE_REQUIRED",
+    ),
+  );
+  function NeedsProbe() {
+    const { needsWorkspace, error } = useWorkspace();
+    return <Text>{needsWorkspace ? "needs workspace" : (error ?? "…")}</Text>;
+  }
+  await render(
+    <WorkspaceProvider>
+      <NeedsProbe />
+    </WorkspaceProvider>,
+  );
+  expect(await screen.findByText("needs workspace")).toBeTruthy();
+  expect(mocked.setActiveWorkspaceId).toHaveBeenLastCalledWith(null);
+});

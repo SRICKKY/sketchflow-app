@@ -10,6 +10,7 @@ import {
 
 import {
   activateWorkspace,
+  ApiError,
   type Dashboard,
   getDashboard,
   setActiveWorkspaceId,
@@ -17,8 +18,10 @@ import {
 } from "@/api";
 
 type WorkspaceContext = {
-  /** Null until the first load finishes. */
+  /** Null until the first load finishes, and while the user has no workspace. */
   dashboard: Dashboard | null;
+  /** The user belongs to no workspace, so there are no boards to show. */
+  needsWorkspace: boolean;
   /** Set when the dashboard couldn't be loaded. */
   error: string | null;
   /** Reloads plan limits, counts and the workspace list. */
@@ -27,31 +30,46 @@ type WorkspaceContext = {
   switchWorkspace: (id: string) => Promise<void>;
 };
 
+type Loaded =
+  | { kind: "dashboard"; dashboard: Dashboard }
+  | { kind: "none" }
+  | { kind: "error"; error: string };
+
 const Context = createContext<WorkspaceContext | null>(null);
 
 const LOAD_ERROR = "We couldn't load your workspace. Please try again.";
 
-async function loadDashboard(): Promise<
-  { dashboard: Dashboard } | { error: string }
-> {
+async function loadDashboard(): Promise<Loaded> {
   try {
     const dashboard = await getDashboard();
     setActiveWorkspaceId(dashboard.activeWorkspace.id);
-    return { dashboard };
+    return { kind: "dashboard", dashboard };
   } catch (caught) {
-    return { error: userFacingErrorMessage(caught, LOAD_ERROR) };
+    if (caught instanceof ApiError && caught.code === "WORKSPACE_REQUIRED") {
+      setActiveWorkspaceId(null);
+      return { kind: "none" };
+    }
+    return { kind: "error", error: userFacingErrorMessage(caught, LOAD_ERROR) };
   }
 }
 
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
+  const [needsWorkspace, setNeedsWorkspace] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => {
-    const result = await loadDashboard();
-    if ("dashboard" in result) setDashboard(result.dashboard);
-    setError("error" in result ? result.error : null);
+  const apply = useCallback((result: Loaded) => {
+    // A failed refresh keeps the dashboard already shown.
+    if (result.kind !== "error") {
+      setDashboard(result.kind === "dashboard" ? result.dashboard : null);
+      setNeedsWorkspace(result.kind === "none");
+    }
+    setError(result.kind === "error" ? result.error : null);
   }, []);
+
+  const refresh = useCallback(async () => {
+    apply(await loadDashboard());
+  }, [apply]);
 
   const switchWorkspace = useCallback(
     async (id: string) => {
@@ -67,19 +85,17 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     void loadDashboard().then((result) => {
-      if (cancelled) return;
-      if ("dashboard" in result) setDashboard(result.dashboard);
-      setError("error" in result ? result.error : null);
+      if (!cancelled) apply(result);
     });
     return () => {
       cancelled = true;
       setActiveWorkspaceId(null);
     };
-  }, []);
+  }, [apply]);
 
   const value = useMemo(
-    () => ({ dashboard, error, refresh, switchWorkspace }),
-    [dashboard, error, refresh, switchWorkspace],
+    () => ({ dashboard, needsWorkspace, error, refresh, switchWorkspace }),
+    [dashboard, needsWorkspace, error, refresh, switchWorkspace],
   );
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
