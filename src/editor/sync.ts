@@ -96,6 +96,12 @@ export class BoardSync {
     void this.run();
   }
 
+  /** Resumes saving after stop(), e.g. when the screen mounts again. */
+  start(): void {
+    this.stopped = false;
+    void this.run();
+  }
+
   stop(): void {
     this.stopped = true;
   }

@@ -25,6 +25,7 @@ import {
   rotationTo,
   selectionBox,
   selectionFor,
+  trimToOutline,
 } from "@/editor/geometry";
 import { applyAfter, createEditorStore, visibleElements } from "@/editor/store";
 import { BoardSync, type PatchBody, type SaveStatus } from "@/editor/sync";
@@ -187,6 +188,24 @@ describe("transforms", () => {
 });
 
 describe("labels and connectors", () => {
+  it("stops a connector end at the shape's outline", () => {
+    const box = rect({ width: 200, height: 100 });
+    const arrow = {
+      ...createArrow(100, 50, DEFAULT_STYLE, 1),
+      points: [
+        { x: 0, y: 0 },
+        { x: 300, y: 0 },
+      ],
+    };
+    const trimmed = trimToOutline(arrow, box, "start");
+    expect(trimmed.x).toBeCloseTo(200, 3);
+    expect(trimmed.y).toBe(50);
+    expect(trimmed.width).toBeCloseTo(200, 3);
+    expect((trimmed.points as { x: number }[])[1]!.x).toBeCloseTo(200, 3);
+    // An end already outside the shape is left alone.
+    expect(trimToOutline(arrow, box, "end")).toBe(arrow);
+  });
+
   it("centres a label in its shape", () => {
     const box = rect({ width: 200, height: 100 });
     const label = layoutLabel(
@@ -226,12 +245,34 @@ describe("labels and connectors", () => {
         { x: 100, y: 0 },
       ],
       endBinding: { elementId: "box", focus: 0 },
+      arrowType: "sharp",
     };
-    const moved = followBindings(arrow, new Map([["box", { x: 0, y: 50 }]]));
+    const box = rect({ id: "box", x: 100, y: -25, width: 50, height: 50 });
+    const moved = followBindings(
+      arrow,
+      new Map([["box", { before: box, after: { ...box, y: 25 } }]]),
+    );
     expect(moved?.points).toEqual([
       { x: 0, y: 0 },
       { x: 100, y: 50 },
     ]);
+    // Resizing keeps the end at the same place on the shape's edge.
+    const resized = followBindings(
+      arrow,
+      new Map([
+        ["box", { before: box, after: { ...box, width: 100, height: 100 } }],
+      ]),
+    );
+    expect(resized?.points).toEqual([
+      { x: 0, y: 0 },
+      { x: 100, y: 25 },
+    ]);
+    // An elbow arrow is routed afresh between its new ends.
+    const elbow = followBindings(
+      { ...arrow, arrowType: "elbow" },
+      new Map([["box", { before: box, after: { ...box, y: 25 } }]]),
+    );
+    expect(elbow?.points).toEqual(elbowPoints(100, 50));
     expect(followBindings(arrow, new Map())).toBeNull();
   });
 

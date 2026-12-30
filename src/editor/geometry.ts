@@ -641,14 +641,55 @@ export function layoutLabel(
   };
 }
 
+/** How a shape changed: where it was and where it is now. */
+export interface ShapeChange {
+  before: CanvasElement;
+  after: CanvasElement;
+}
+
 /**
- * Keeps arrows attached when a shape they connect moves: the bound end
- * follows by the same amount. (The web re-routes elbow arrows properly;
- * here the end just follows until someone tidies it on the web.)
+ * Where a point stuck to a shape goes when the shape moves, resizes or
+ * rotates: it keeps the same place relative to the shape's box.
+ */
+export function followShape(point: Point, change: ShapeChange): Point {
+  const { before, after } = change;
+  const local = rotateAround(point, center(before), -num(before, "rotation"));
+  const w = num(before, "width");
+  const h = num(before, "height");
+  const u = w === 0 ? 0.5 : (local.x - num(before, "x")) / w;
+  const v = h === 0 ? 0.5 : (local.y - num(before, "y")) / h;
+  return rotateAround(
+    {
+      x: num(after, "x") + u * num(after, "width"),
+      y: num(after, "y") + v * num(after, "height"),
+    },
+    center(after),
+    num(after, "rotation"),
+  );
+}
+
+function isTranslation(change: ShapeChange): Point | null {
+  const { before, after } = change;
+  if (
+    num(before, "width") !== num(after, "width") ||
+    num(before, "height") !== num(after, "height") ||
+    num(before, "rotation") !== num(after, "rotation")
+  ) {
+    return null;
+  }
+  return {
+    x: num(after, "x") - num(before, "x"),
+    y: num(after, "y") - num(before, "y"),
+  };
+}
+
+/**
+ * Moves the ends of an arrow or line that are bound to changed shapes.
+ * Returns null when neither end is bound to one of them.
  */
 export function followBindings(
   arrow: CanvasElement,
-  moved: Map<string, Point>,
+  changed: Map<string, ShapeChange>,
 ): CanvasElement | null {
   const pts = elementPoints(arrow);
   if (pts.length < 2) return null;
@@ -656,27 +697,44 @@ export function followBindings(
     const binding = arrow[key];
     if (typeof binding !== "object" || binding === null) return null;
     const id = (binding as CanvasElement).elementId;
-    return typeof id === "string" ? (moved.get(id) ?? null) : null;
+    return typeof id === "string" ? (changed.get(id) ?? null) : null;
   };
   const start = bound("startBinding");
   const end = bound("endBinding");
   if (!start && !end) return null;
-  if (start && end && start.x === end.x && start.y === end.y) {
-    return moveElement(arrow, start.x, start.y);
+  // Both ends on shapes that slid the same way: move the whole arrow, so
+  // its bends keep their shape.
+  if (start && end) {
+    const a = isTranslation(start);
+    const b = isTranslation(end);
+    if (a && b && a.x === b.x && a.y === b.y) {
+      return moveElement(arrow, a.x, a.y);
+    }
   }
-  const next = pts.map(([x, y]) => ({ x, y }));
-  if (start) {
-    next[0] = { x: next[0]!.x + start.x, y: next[0]!.y + start.y };
-  }
+  let next = pts.map(([x, y]) => ({ x, y }));
+  if (start) next[0] = followShape(next[0]!, start);
   if (end) {
     const last = next.length - 1;
-    next[last] = { x: next[last]!.x + end.x, y: next[last]!.y + end.y };
+    next[last] = followShape(next[last]!, end);
+  }
+  // Old bends no longer fit the new ends: route an elbow arrow afresh.
+  if (arrow.type === "arrow" && arrow.arrowType === "elbow") {
+    const from = next[0]!;
+    const to = next[next.length - 1]!;
+    next = elbowPoints(to.x - from.x, to.y - from.y).map((p) => ({
+      x: from.x + p.x,
+      y: from.y + p.y,
+    }));
   }
   const origin = next[0]!;
+  const xs = next.map((p) => p.x);
+  const ys = next.map((p) => p.y);
   return {
     ...arrow,
     x: origin.x,
     y: origin.y,
+    width: Math.max(...xs) - Math.min(...xs),
+    height: Math.max(...ys) - Math.min(...ys),
     points: next.map((p) => ({ x: p.x - origin.x, y: p.y - origin.y })),
   };
 }
@@ -703,4 +761,51 @@ export function elbowPoints(dx: number, dy: number): Point[] {
     { x: dx, y: dy / 2 },
     { x: dx, y: dy },
   ];
+}
+
+/**
+ * Moves an arrow's start (or end) from inside `shape` out to its edge,
+ * along the arrow's own first (or last) segment, so a connector touches
+ * the shape instead of starting in its middle. Elbow arrows stay square
+ * because each end only slides along its segment.
+ */
+export function trimToOutline(
+  arrow: CanvasElement,
+  shape: CanvasElement,
+  end: "start" | "end",
+): CanvasElement {
+  const pts = elementPoints(arrow).map(([x, y]) => ({ x, y }));
+  if (pts.length < 2) return arrow;
+  const i = end === "start" ? 0 : pts.length - 1;
+  const j = end === "start" ? 1 : pts.length - 2;
+  const inside = pts[i]!;
+  const toward = pts[j]!;
+  if (!hits(shape, inside, 0) || hits(shape, toward, 0)) return arrow;
+  // The outline lies between the two: halve the gap until it's tiny.
+  let lo = 0;
+  let hi = 1;
+  for (let step = 0; step < 24; step += 1) {
+    const mid = (lo + hi) / 2;
+    const p = {
+      x: inside.x + (toward.x - inside.x) * mid,
+      y: inside.y + (toward.y - inside.y) * mid,
+    };
+    if (hits(shape, p, 0)) lo = mid;
+    else hi = mid;
+  }
+  pts[i] = {
+    x: inside.x + (toward.x - inside.x) * hi,
+    y: inside.y + (toward.y - inside.y) * hi,
+  };
+  const origin = pts[0]!;
+  const xs = pts.map((p) => p.x);
+  const ys = pts.map((p) => p.y);
+  return {
+    ...arrow,
+    x: origin.x,
+    y: origin.y,
+    width: Math.max(...xs) - Math.min(...xs),
+    height: Math.max(...ys) - Math.min(...ys),
+    points: pts.map((p) => ({ x: p.x - origin.x, y: p.y - origin.y })),
+  };
 }
