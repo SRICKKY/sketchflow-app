@@ -120,6 +120,8 @@ commit per step).
 - Select, move, resize, rotate, delete; a style sheet for stroke, fill, width and font.
 - Save through `PATCH`/`PUT /api/boards/{id}/elements` with `baseRevision` and `clientOperationId`; handle a revision conflict by reloading and replaying.
 - Undo and redo.
+- Saving is in `src/editor/sync.ts`: edits go out one at a time with `PATCH`, queued edits are merged into one, offline saves retry with the same operation id, and a 409 reloads the board and lays the unsent edits over it. Viewers and locked boards open read-only.
+- Checked on the iOS simulator: shapes, arrows bound to shapes, pen, text, eraser, the style panel, moving, resizing, rotating and undo. Still to check by hand: notes and a real revision conflict from a second client.
 
 ### Phase 7: Live collaboration
 - WebSocket per board: apply other people's operations, show their cursors and names.
