@@ -110,10 +110,10 @@ commit per step).
 - Notifications and workspace invitations (join; the API has no decline, like the web app).
 
 ### Phase 5: Board viewer
-- Load `GET /api/boards/{id}/document`.
-- Skia renderer for every element type: rectangle, ellipse, diamond, line, arrow, freehand, text, note, frame, image, svg/icon, embed (as a link card).
+- Load `GET /api/boards/{id}/snapshot` (there is no `GET .../document`; that path only takes writes).
+- Skia renderer for every element type: rectangle, ellipse, diamond, line, arrow, freehand, text, note, frame, image, svg/icon, embed (drawn as its box and URL, like the server).
 - Pan, pinch zoom, zoom to fit, light/dark canvas.
-- Snapshot tests that compare a few boards with the backend's own PNG render (`render_board`).
+- `src/canvas/scene.ts` ports the backend's `render_board` without Skia, so its unit tests check geometry, wrapping, clipping and colours directly. A pixel comparison with the server's PNG is still to do: it needs the local MCP server signed in.
 
 ### Phase 6: Editing
 - Tool bar: select, hand, rectangle, ellipse, diamond, arrow, line, pen, text, note, eraser.
