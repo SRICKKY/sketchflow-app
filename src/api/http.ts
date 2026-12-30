@@ -127,3 +127,32 @@ export function userFacingErrorMessage(
   }
   return fallback;
 }
+
+/**
+ * Downloads a file the API serves, such as an image on a board, with the
+ * same sign-in as apiRequest. Resolves to null when it isn't there.
+ */
+export async function apiBytes(
+  path: string,
+  signal?: AbortSignal,
+): Promise<Uint8Array | null> {
+  const token = await loadToken();
+  let response: Response;
+  try {
+    response = await fetch(`${apiBaseUrl()}/api${path}`, {
+      signal,
+      credentials: "omit",
+      headers: {
+        [CLIENT_HEADER]: "mobile",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(activeWorkspaceId ? { [WORKSPACE_HEADER]: activeWorkspaceId } : {}),
+      },
+    });
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") throw error;
+    throw new ApiError(API_CONNECTION_ERROR_MESSAGE, 0);
+  }
+  if (response.status === 401 && token) onUnauthorized?.();
+  if (!response.ok) return null;
+  return new Uint8Array(await response.arrayBuffer());
+}

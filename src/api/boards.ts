@@ -1,4 +1,4 @@
-import { apiRequest } from "./http";
+import { apiBytes, apiRequest } from "./http";
 import { invalidResponse, isRecord } from "./parse";
 import type { WorkspaceRole, WorkspaceSummary } from "./workspaces";
 
@@ -186,4 +186,12 @@ export async function getBoardSnapshot(
     revision: Number(body.revision ?? 0),
     elements: body.elements.filter(isRecord),
   };
+}
+
+/** An image uploaded to a board, as encoded bytes, or null if it is gone. */
+export function getBoardAsset(
+  assetId: string,
+  signal?: AbortSignal,
+): Promise<Uint8Array | null> {
+  return apiBytes(`/uploads/${encodeURIComponent(assetId)}`, signal);
 }
