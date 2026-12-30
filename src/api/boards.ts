@@ -195,3 +195,26 @@ export function getBoardAsset(
 ): Promise<Uint8Array | null> {
   return apiBytes(`/uploads/${encodeURIComponent(assetId)}`, signal);
 }
+
+/**
+ * Saves changed and deleted elements. The API answers 409 when someone else
+ * changed one of these elements since `baseRevision`.
+ */
+export async function patchBoardElements(
+  id: string,
+  body: {
+    baseRevision: number;
+    clientOperationId: string;
+    upserts: Record<string, unknown>[];
+    deletedIds: string[];
+  },
+): Promise<{ revision: number }> {
+  const result = await apiRequest<unknown>(`${boardPath(id)}/elements`, {
+    method: "PATCH",
+    json: body,
+  });
+  if (!isRecord(result) || typeof result.revision !== "number") {
+    throw invalidResponse("board");
+  }
+  return { revision: result.revision };
+}
