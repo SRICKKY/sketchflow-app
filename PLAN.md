@@ -22,7 +22,7 @@ MCP/agent settings. Those stay on the web app.
 
 | Area | Choice | Why |
 |---|---|---|
-| Framework | **Expo (SDK 58) + React Native 0.89, TypeScript** | One codebase for iOS and Android. Same language as `sketchflow-ui`, so element types and API shapes can be copied over directly. EAS builds the store binaries without managing native projects by hand. |
+| Framework | **Expo (SDK 58) + React Native 0.88, TypeScript** | One codebase for iOS and Android. Same language as `sketchflow-ui`, so element types and API shapes can be copied over directly. EAS builds the store binaries without managing native projects by hand. |
 | Navigation | **Expo Router** | File-based routes, deep links (`sketchflow://board/<id>`, `https://sketchflow.online/board/<id>`) come almost for free. |
 | Canvas | **@shopify/react-native-skia** | A GPU canvas that can draw every element type (shapes, paths, text, images, SVG icons) at 60 fps. This is the RN equivalent of the web canvas. |
 | Gestures and animation | **react-native-gesture-handler + react-native-reanimated** | Pinch, pan and drag run on the UI thread, so the board stays smooth while JS is busy. |
@@ -134,7 +134,7 @@ commit per step).
 ## Repo layout (planned)
 
 ```
-app/                 Expo Router screens: (auth)/, (app)/boards, (app)/board/[id], settings
+src/app/             Expo Router screens: (auth)/, (app)/boards, (app)/board/[id], settings
 src/api/             API client and one module per area (auth, boards, workspaces, ...)
 src/shared/          element types and schema copied from sketchflow-ui
 src/canvas/          Skia renderer, hit testing, geometry
