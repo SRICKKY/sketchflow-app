@@ -1,6 +1,8 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import {
   AlertCircle,
+  Bell,
+  ChevronDown,
   LayoutGrid,
   LogOut,
   Plus,
@@ -26,6 +28,7 @@ import {
   type Board,
   type BoardScope,
   createBoard,
+  getUnreadNotificationCount,
   userFacingErrorMessage,
 } from "@/api";
 import { useSession, useUser } from "@/auth";
@@ -39,6 +42,7 @@ import {
   Avatar,
   Button,
   EmptyState,
+  IconButton,
   Input,
   LogoMark,
   PromptDialog,
@@ -100,9 +104,11 @@ export default function Boards() {
   const list = useBoardList(tab, query, workspace?.id ?? null);
   // Coming back (e.g. from Trash) picks up restored boards and new counts.
   const reloadList = list.refresh;
+  const [unread, setUnread] = useState(0);
   const focusedOnce = useRef(false);
   useFocusEffect(
     useCallback(() => {
+      getUnreadNotificationCount().then(setUnread, () => undefined);
       if (focusedOnce.current) {
         void refreshWorkspace();
         void reloadList({ quiet: true });
@@ -258,17 +264,37 @@ export default function Boards() {
       style={[styles.flex, { backgroundColor: colors.backgroundFull }]}
     >
       <View style={styles.topBar}>
-        <View style={styles.workspace}>
+        <Pressable
+          onPress={() => router.push("/workspaces")}
+          disabled={!workspace}
+          accessibilityRole="button"
+          accessibilityLabel={`Workspace: ${workspace?.name ?? ""}. Switch workspace`}
+          style={({ pressed }) => [
+            styles.workspace,
+            pressed && { opacity: 0.6 },
+          ]}
+        >
           <LogoMark size={28} />
           <Text
             variant="headline"
             weight="semibold"
             numberOfLines={1}
-            style={styles.flex}
+            style={styles.shrink}
           >
             {workspace?.name ?? (workspaceError ? "SketchFlow" : "")}
           </Text>
-        </View>
+          {workspace ? (
+            <ChevronDown size={18} color={colors.iconSecondary} />
+          ) : null}
+        </Pressable>
+        <IconButton
+          icon={Bell}
+          accessibilityLabel={
+            unread > 0 ? `Notifications, ${unread} unread` : "Notifications"
+          }
+          badge={unread}
+          onPress={() => router.push("/notifications")}
+        />
         <Pressable
           onPress={() => setAccountOpen(true)}
           accessibilityRole="button"
@@ -399,10 +425,11 @@ export default function Boards() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   centered: { justifyContent: "center" },
+  shrink: { flexShrink: 1 },
   topBar: {
     flexDirection: "row",
     alignItems: "center",
-    gap: space(3),
+    gap: space(2),
     paddingHorizontal: space(4),
     paddingVertical: space(2),
   },
