@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 
-import { Button, initials, Input, SegmentedControl } from "@/ui";
+import { Button, initials, Input, PasswordInput, SegmentedControl } from "@/ui";
 
 describe("Button", () => {
   it("calls onPress", async () => {
@@ -22,6 +22,22 @@ describe("Input", () => {
   it("shows the error message", async () => {
     await render(<Input label="Email" error="Enter a valid email." />);
     expect(screen.getByText("Enter a valid email.")).toBeTruthy();
+  });
+});
+
+describe("PasswordInput", () => {
+  it("shows and hides the password", async () => {
+    await render(<PasswordInput label="Password" value="secret" />);
+    const field = screen.getByLabelText("Password");
+    expect(field.props.secureTextEntry).toBe(true);
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Show password" }),
+    );
+    expect(screen.getByLabelText("Password").props.secureTextEntry).toBe(false);
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Hide password" }),
+    );
+    expect(screen.getByLabelText("Password").props.secureTextEntry).toBe(true);
   });
 });
 

@@ -3,6 +3,7 @@ export * from "./Button";
 export * from "./Chip";
 export * from "./Divider";
 export * from "./Input";
+export * from "./PasswordInput";
 export * from "./Screen";
 export * from "./SegmentedControl";
 export * from "./Skeleton";
