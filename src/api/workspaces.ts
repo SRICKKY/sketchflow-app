@@ -66,3 +66,10 @@ export async function acceptMyInvitation(id: string): Promise<string> {
   }
   return body.id;
 }
+
+/** Emails one of the user's invitations to them again, with a new link. */
+export async function resendMyInvitation(id: string): Promise<void> {
+  await apiRequest(`/me/invitations/${encodeURIComponent(id)}/resend`, {
+    method: "POST",
+  });
+}
