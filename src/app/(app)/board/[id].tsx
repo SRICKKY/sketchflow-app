@@ -1,63 +1,112 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ChevronLeft, PencilRuler } from "lucide-react-native";
-import { useEffect, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { ChevronLeft, CloudOff, PencilRuler } from "lucide-react-native";
+import { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { type Board, getBoard, userFacingErrorMessage } from "@/api";
-import { EmptyState, IconButton, space, Text, useTheme } from "@/ui";
+import {
+  type Board,
+  type BoardSnapshot,
+  getBoard,
+  getBoardSnapshot,
+  userFacingErrorMessage,
+} from "@/api";
+import { BoardCanvas } from "@/canvas";
+import { Button, EmptyState, IconButton, space, Text, useTheme } from "@/ui";
 
-/** A board. Phase 5 draws the canvas here; for now it shows the name. */
+type Load =
+  | { key: string; kind: "ready"; snapshot: BoardSnapshot }
+  | { key: string; kind: "error"; message: string };
+
+/** A board, drawn read-only: pan, pinch to zoom, double-tap to fit. */
 export default function BoardScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { colors } = useTheme();
   const [board, setBoard] = useState<Board | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [load, setLoad] = useState<Load | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const key = `${id}:${attempt}`;
 
   useEffect(() => {
     const controller = new AbortController();
-    getBoard(id, controller.signal).then(setBoard, (caught) => {
-      if (!controller.signal.aborted) {
-        setError(
-          userFacingErrorMessage(caught, "We couldn't open this board."),
-        );
-      }
+    getBoard(id, controller.signal).then(setBoard, () => {
+      // The name is optional; the snapshot reports the error.
     });
     return () => controller.abort();
   }, [id]);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    getBoardSnapshot(id, controller.signal).then(
+      (snapshot) => setLoad({ key, kind: "ready", snapshot }),
+      (caught) => {
+        if (controller.signal.aborted) return;
+        setLoad({
+          key,
+          kind: "error",
+          message: userFacingErrorMessage(
+            caught,
+            "We couldn't open this board.",
+          ),
+        });
+      },
+    );
+    return () => controller.abort();
+  }, [id, key]);
+
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+  const current = load?.key === key ? load : null;
+
   return (
-    <SafeAreaView
-      style={[styles.flex, { backgroundColor: colors.backgroundFull }]}
-    >
-      <View style={styles.header}>
-        <IconButton
-          icon={ChevronLeft}
-          accessibilityLabel="Back"
-          onPress={() =>
-            router.canGoBack() ? router.back() : router.replace("/")
-          }
-        />
-        <Text
-          variant="headline"
-          weight="semibold"
-          numberOfLines={1}
-          style={styles.flex}
-        >
-          {board?.name ?? ""}
-        </Text>
-      </View>
-      <EmptyState
-        icon={PencilRuler}
-        title={error ?? "The canvas is on its way"}
-        body={
-          error
-            ? undefined
-            : "Viewing and drawing on boards comes in the next update of the app."
-        }
-      />
-    </SafeAreaView>
+    <GestureHandlerRootView style={styles.flex}>
+      <SafeAreaView
+        edges={["top"]}
+        style={[styles.flex, { backgroundColor: colors.backgroundFull }]}
+      >
+        <View style={[styles.header, { borderBottomColor: colors.separator }]}>
+          <IconButton
+            icon={ChevronLeft}
+            accessibilityLabel="Back"
+            onPress={() =>
+              router.canGoBack() ? router.back() : router.replace("/")
+            }
+          />
+          <Text
+            variant="headline"
+            weight="semibold"
+            numberOfLines={1}
+            style={styles.flex}
+          >
+            {board?.name ?? ""}
+          </Text>
+        </View>
+        {current?.kind === "ready" ? (
+          current.snapshot.elements.length > 0 ? (
+            <BoardCanvas elements={current.snapshot.elements} />
+          ) : (
+            <EmptyState
+              icon={PencilRuler}
+              title="This board is empty"
+              body="Shapes, text and images added on the web appear here."
+            />
+          )
+        ) : current?.kind === "error" ? (
+          <EmptyState
+            icon={CloudOff}
+            title={current.message}
+            action={
+              <Button label="Try again" variant="secondary" onPress={retry} />
+            }
+          />
+        ) : (
+          <View style={styles.center}>
+            <ActivityIndicator accessibilityLabel="Loading board" />
+          </View>
+        )}
+      </SafeAreaView>
+    </GestureHandlerRootView>
   );
 }
 
@@ -69,5 +118,7 @@ const styles = StyleSheet.create({
     gap: space(1),
     paddingHorizontal: space(2),
     paddingVertical: space(1),
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
+  center: { flex: 1, alignItems: "center", justifyContent: "center" },
 });
