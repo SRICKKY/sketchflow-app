@@ -35,10 +35,19 @@ export function AuthLayout({ title, subtitle, children, footer }: Props) {
         >
           <View style={styles.header}>
             <LogoMark size={44} />
-            <Text variant="title1" weight="semibold" accessibilityRole="header">
+            <Text
+              variant="title1"
+              weight="semibold"
+              accessibilityRole="header"
+              style={styles.centered}
+            >
               {title}
             </Text>
-            {subtitle ? <Text tone="secondary">{subtitle}</Text> : null}
+            {subtitle ? (
+              <Text tone="secondary" style={styles.centered}>
+                {subtitle}
+              </Text>
+            ) : null}
           </View>
           <View style={styles.form}>{children}</View>
           {footer ? <View style={styles.footer}>{footer}</View> : null}
@@ -59,7 +68,8 @@ const styles = StyleSheet.create({
     maxWidth: 440,
     alignSelf: "center",
   },
-  header: { gap: space(2) },
+  header: { gap: space(2), alignItems: "center" },
+  centered: { textAlign: "center" },
   form: { gap: space(4) },
   footer: { gap: space(3), alignItems: "center" },
 });

@@ -51,7 +51,10 @@ export default function ForgotPassword() {
             label="Email"
             placeholder="you@company.com"
             value={email}
-            onChangeText={setEmail}
+            onChangeText={(text) => {
+              setEmail(text);
+              setFieldError(null);
+            }}
             error={fieldError}
             keyboardType="email-address"
             autoCapitalize="none"

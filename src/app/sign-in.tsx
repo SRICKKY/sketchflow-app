@@ -10,7 +10,7 @@ import {
   TextLink,
   useSession,
 } from "@/auth";
-import { Button, Input } from "@/ui";
+import { Button, Input, PasswordInput } from "@/ui";
 
 export default function SignIn() {
   const { completeSignIn } = useSession();
@@ -63,7 +63,10 @@ export default function SignIn() {
         label="Email"
         placeholder="you@company.com"
         value={email}
-        onChangeText={setEmail}
+        onChangeText={(text) => {
+          setEmail(text);
+          setFieldError((errors) => ({ ...errors, email: undefined }));
+        }}
         error={fieldError.email}
         keyboardType="email-address"
         autoCapitalize="none"
@@ -73,13 +76,15 @@ export default function SignIn() {
         onSubmitEditing={() => passwordRef.current?.focus()}
         submitBehavior="submit"
       />
-      <Input
+      <PasswordInput
         ref={passwordRef}
         label="Password"
         value={password}
-        onChangeText={setPassword}
+        onChangeText={(text) => {
+          setPassword(text);
+          setFieldError((errors) => ({ ...errors, password: undefined }));
+        }}
         error={fieldError.password}
-        secureTextEntry
         autoComplete="current-password"
         textContentType="password"
         returnKeyType="go"

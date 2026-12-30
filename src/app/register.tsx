@@ -11,7 +11,7 @@ import {
   TextLink,
   useSession,
 } from "@/auth";
-import { Button, Input } from "@/ui";
+import { Button, Input, PasswordInput } from "@/ui";
 
 export default function Register() {
   const { completeSignIn } = useSession();
@@ -81,7 +81,10 @@ export default function Register() {
         label="Email"
         placeholder="you@company.com"
         value={email}
-        onChangeText={setEmail}
+        onChangeText={(text) => {
+          setEmail(text);
+          setFieldError((errors) => ({ ...errors, email: undefined }));
+        }}
         error={fieldError.email}
         keyboardType="email-address"
         autoCapitalize="none"
@@ -91,14 +94,16 @@ export default function Register() {
         onSubmitEditing={() => passwordRef.current?.focus()}
         submitBehavior="submit"
       />
-      <Input
+      <PasswordInput
         ref={passwordRef}
         label="Password"
         value={password}
-        onChangeText={setPassword}
+        onChangeText={(text) => {
+          setPassword(text);
+          setFieldError((errors) => ({ ...errors, password: undefined }));
+        }}
         error={fieldError.password}
         hint="At least 8 characters."
-        secureTextEntry
         autoComplete="new-password"
         textContentType="newPassword"
         returnKeyType="go"

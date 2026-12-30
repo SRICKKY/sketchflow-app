@@ -45,6 +45,18 @@ describe("Sign in", () => {
     expect(mockSignIn).not.toHaveBeenCalled();
   });
 
+  it("clears a field's error once it is edited", async () => {
+    await render(<SignIn />);
+    await fireEvent.press(screen.getByRole("button", { name: "Sign in" }));
+    expect(screen.getByText("Enter a valid email address.")).toBeTruthy();
+    await fireEvent.changeText(
+      screen.getByLabelText("Email"),
+      "ada@example.com",
+    );
+    expect(screen.queryByText("Enter a valid email address.")).toBeNull();
+    expect(screen.getByText("Enter your password.")).toBeTruthy();
+  });
+
   it("signs in and keeps the session", async () => {
     const signedIn = { user: { id: "u1" }, token: "a.b.c" };
     mockSignIn.mockResolvedValue(signedIn);
