@@ -81,3 +81,12 @@ export class FontCache {
     return ascent;
   }
 }
+
+/** The canvas fonts with a measuring cache, or null while they load. */
+export function useFontCache(): FontCache | null {
+  const typefaces = useCanvasTypefaces();
+  return useMemo(
+    () => (typefaces ? new FontCache(typefaces) : null),
+    [typefaces],
+  );
+}

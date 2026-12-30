@@ -23,6 +23,8 @@ export type PromptDialogProps = {
   placeholder?: string;
   confirmLabel: string;
   maxLength?: number;
+  /** Several lines, e.g. text on a board; Return adds a line. */
+  multiline?: boolean;
   onCancel: () => void;
   /** Throw to keep the dialog open; the error's message is shown. */
   onSubmit: (value: string) => Promise<void>;
@@ -51,6 +53,7 @@ function PromptBody({
   placeholder,
   confirmLabel,
   maxLength,
+  multiline = false,
   onCancel,
   onSubmit,
 }: PromptDialogProps) {
@@ -119,8 +122,10 @@ function PromptBody({
           maxLength={maxLength}
           error={error}
           ref={input}
-          returnKeyType="done"
-          onSubmitEditing={submit}
+          multiline={multiline}
+          style={multiline ? styles.multiline : undefined}
+          returnKeyType={multiline ? "default" : "done"}
+          onSubmitEditing={multiline ? undefined : submit}
         />
         <View style={styles.buttons}>
           <Button
@@ -142,6 +147,12 @@ function PromptBody({
 }
 
 const styles = StyleSheet.create({
+  multiline: {
+    height: 120,
+    paddingTop: 12,
+    paddingBottom: 12,
+    textAlignVertical: "top",
+  },
   fill: { flex: 1, justifyContent: "center", padding: space(6) },
   backdrop: { backgroundColor: "rgba(0,0,0,0.35)" },
   card: {
