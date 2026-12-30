@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { type ComponentRef, useEffect, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
   StyleSheet,
+  type TextInput,
   View,
 } from "react-native";
 
@@ -57,6 +58,19 @@ function PromptBody({
   const [value, setValue] = useState(initialValue);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
+  // The whole name starts selected so typing replaces it; once the user
+  // types or moves the cursor, the field manages its own selection.
+  const [selection, setSelection] = useState<
+    { start: number; end: number } | undefined
+  >(undefined);
+  const edited = useRef(false);
+
+  // Focus once the dialog is on screen; autoFocus inside a Modal is unreliable.
+  useEffect(() => {
+    const timer = setTimeout(() => input.current?.focus(), 100);
+    return () => clearTimeout(timer);
+  }, []);
 
   const submit = async () => {
     if (busy) return;
@@ -91,15 +105,20 @@ function PromptBody({
         <Input
           label={label}
           value={value}
+          selection={selection}
+          onFocus={() => {
+            if (!edited.current) setSelection({ start: 0, end: value.length });
+          }}
           onChangeText={(text) => {
+            edited.current = true;
+            setSelection(undefined);
             setValue(text);
             setError(null);
           }}
           placeholder={placeholder}
           maxLength={maxLength}
           error={error}
-          autoFocus
-          selectTextOnFocus
+          ref={input}
           returnKeyType="done"
           onSubmitEditing={submit}
         />
