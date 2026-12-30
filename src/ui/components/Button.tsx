@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react-native";
+import type { ReactNode } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -20,6 +21,8 @@ export type ButtonProps = Omit<PressableProps, "children"> & {
   /** large (44pt) is the touch-friendly default; medium and small follow BoardUI. */
   size?: Size;
   icon?: LucideIcon;
+  /** A custom icon, e.g. a brand mark; used when `icon` is not set. */
+  renderIcon?: (props: { size: number; color: string }) => ReactNode;
   loading?: boolean;
   fullWidth?: boolean;
 };
@@ -84,6 +87,7 @@ export function Button({
   variant = "primary",
   size = "large",
   icon: Icon,
+  renderIcon,
   loading = false,
   fullWidth = false,
   disabled,
@@ -130,6 +134,8 @@ export function Button({
               <ActivityIndicator size="small" color={c.text} />
             ) : Icon ? (
               <Icon size={s.icon} color={c.text} strokeWidth={2} />
+            ) : renderIcon ? (
+              renderIcon({ size: s.icon, color: c.text })
             ) : null}
             <Text
               variant={size === "small" ? "body2" : "body"}

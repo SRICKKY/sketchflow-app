@@ -10,26 +10,38 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 
+import { SessionProvider, useSession } from "@/auth";
 import { useTheme } from "@/ui";
 
-// Keep the logo on screen until Inter has loaded, so text never jumps fonts.
+// Keep the logo on screen until Inter has loaded and the saved session has
+// been checked, so the first screen is the right one.
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const { scheme, colors } = useTheme();
   const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
     Inter_500Medium,
     Inter_600SemiBold,
     Inter_700Bold,
   });
-  const ready = fontsLoaded || fontError !== null;
+  return (
+    <SessionProvider>
+      <RootNavigator fontsReady={fontsLoaded || fontError !== null} />
+    </SessionProvider>
+  );
+}
+
+function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
+  const { scheme, colors } = useTheme();
+  const { session } = useSession();
+  const ready = fontsReady && session.status !== "loading";
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
   }, [ready]);
 
   if (!ready) return null;
+  const signedIn = session.status === "signedIn";
 
   return (
     <>
@@ -39,7 +51,16 @@ export default function RootLayout() {
           headerShown: false,
           contentStyle: { backgroundColor: colors.backgroundFull },
         }}
-      />
+      >
+        <Stack.Protected guard={signedIn}>
+          <Stack.Screen name="(app)" />
+        </Stack.Protected>
+        <Stack.Protected guard={!signedIn}>
+          <Stack.Screen name="sign-in" />
+          <Stack.Screen name="register" />
+          <Stack.Screen name="forgot-password" />
+        </Stack.Protected>
+      </Stack>
     </>
   );
 }

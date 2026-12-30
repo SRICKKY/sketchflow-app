@@ -8,3 +8,4 @@ export * from "./SegmentedControl";
 export * from "./Skeleton";
 export * from "./Text";
 export * from "./Logo";
+export * from "./BrandIcons";

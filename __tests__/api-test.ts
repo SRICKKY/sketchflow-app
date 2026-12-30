@@ -1,3 +1,4 @@
+import * as SecureStore from "expo-secure-store";
 import {
   ApiError,
   apiRequest,
@@ -7,11 +8,6 @@ import {
   userFacingErrorMessage,
 } from "@/api";
 import { resetTokenCache, saveToken } from "@/api/tokenStore";
-
-// The in-memory mock in __mocks__/expo-secure-store.ts.
-const { __reset } = jest.requireMock("expo-secure-store") as {
-  __reset: () => void;
-};
 
 const user = {
   id: "u1",
@@ -34,7 +30,8 @@ function reply(status: number, body: unknown) {
 const fetchMock = jest.fn();
 
 beforeEach(() => {
-  __reset();
+  // The in-memory mock in __mocks__/expo-secure-store.ts.
+  (SecureStore as unknown as { __reset: () => void }).__reset();
   resetTokenCache();
   fetchMock.mockReset();
   globalThis.fetch = fetchMock;
